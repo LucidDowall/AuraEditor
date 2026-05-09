@@ -1,0 +1,100 @@
+import React from 'react';
+import { Plus, GripVertical, FileText, ChevronRight } from 'lucide-react';
+import { Project, Chapter } from '../types';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+interface SidebarProps {
+  project: Project;
+  activeChapterId: string;
+  setActiveChapterId: (id: string) => void;
+  addChapter: () => void;
+  setProject: React.Dispatch<React.SetStateAction<Project>>;
+}
+
+export default function Sidebar({ 
+  project, 
+  activeChapterId, 
+  setActiveChapterId, 
+  addChapter,
+  setProject 
+}: SidebarProps) {
+  return (
+    <div className="flex-1 flex flex-col p-4 gap-6 select-none bg-zinc-900">
+      <div>
+        <div className="flex items-center justify-between mb-4 px-2 text-[10px] font-bold tracking-[.2em] text-zinc-500 uppercase">
+          <span>에피소드</span>
+          <button 
+            onClick={addChapter}
+            className="p-1 hover:bg-zinc-800 rounded-full text-indigo-400 transition-colors"
+            title="새 챕터 추가"
+          >
+            <Plus className="w-4 h-4" />
+          </button>
+        </div>
+        
+        <div className="space-y-1.5 px-1">
+          {project.chapters.sort((a, b) => a.order - b.order).map((chapter) => (
+            <div
+              key={chapter.id}
+              onClick={() => setActiveChapterId(chapter.id)}
+              className={cn(
+                "group flex items-center gap-3 p-3 rounded-xl cursor-pointer transition-all duration-200 border-2",
+                activeChapterId === chapter.id 
+                  ? "bg-zinc-800 border-zinc-700 text-indigo-400 font-bold shadow-lg" 
+                  : "bg-transparent border-transparent hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200"
+              )}
+              id={`chapter-item-${chapter.id}`}
+            >
+              <FileText className={cn(
+                "w-4 h-4",
+                activeChapterId === chapter.id ? "text-indigo-400" : "text-zinc-500"
+              )} />
+              <div className="flex-1 min-w-0">
+                <div className="truncate text-xs">
+                  {chapter.title}
+                </div>
+                {activeChapterId === chapter.id && (
+                  <div className="text-[9px] mt-0.5 text-zinc-500 font-mono tracking-tighter">
+                   편집 중
+                  </div>
+                )}
+              </div>
+              <div className="text-[10px] font-mono opacity-40">
+                {chapter.wordCount}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-auto pt-6 border-t border-zinc-800">
+        <div className="p-4 bg-zinc-950 rounded-2xl border border-zinc-800 shadow-inner">
+          <div className="text-[10px] text-zinc-500 uppercase mb-3 font-bold tracking-widest">창작 통계</div>
+          <div className="flex justify-between items-end gap-4">
+            <div>
+              <div className="text-xl font-mono font-black text-white leading-none">
+                {project.chapters.reduce((sum, c) => sum + (c.wordCount || 0), 0).toLocaleString()}
+              </div>
+              <div className="text-[9px] text-zinc-500 mt-1 uppercase font-bold tracking-tighter">총 글자 수</div>
+            </div>
+            <div className="text-right">
+              <div className="text-xl font-mono font-black text-white leading-none">
+                {project.chapters.length}
+              </div>
+              <div className="text-[9px] text-zinc-500 mt-1 uppercase font-bold tracking-tighter">원고 수 (화)</div>
+            </div>
+          </div>
+          
+          <div className="w-full h-1.5 bg-zinc-800 rounded-full mt-4 overflow-hidden">
+            <div className="h-full bg-indigo-500 w-[65%] shadow-[0_0_8px_rgba(99,102,241,0.4)]"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

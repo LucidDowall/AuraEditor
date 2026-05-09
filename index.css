@@ -1,0 +1,260 @@
+import React, { useState, useEffect } from 'react';
+import { clsx, type ClassValue } from 'clsx';
+import { twMerge } from 'tailwind-merge';
+import { 
+  Book, 
+  Users, 
+  Globe, 
+  Sparkles, 
+  ChevronLeft, 
+  ChevronRight, 
+  Menu,
+  Plus,
+  Save,
+  Trash2,
+  FileText,
+  Settings,
+  Image as ImageIcon,
+  BrainCircuit
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Project, Chapter, Character, WorldNote, GENRES } from './types';
+import Sidebar from './components/Sidebar';
+import EditorView from './components/EditorView';
+import AIBible from './components/AIBible';
+
+/** Utility for Tailwind merging */
+function cn(...inputs: ClassValue[]) {
+  return twMerge(clsx(inputs));
+}
+
+const INITIAL_PROJECT: Project = {
+  id: 'new-project',
+  title: '제목 없는 소설',
+  synopsis: '',
+  genre: '판타지',
+  chapters: [
+    { 
+      id: 'chapter-1', 
+      title: '제 1화: 시작', 
+      content: '', 
+      order: 1, 
+      wordCount: 0, 
+      status: '초고' 
+    }
+  ],
+  characters: [],
+  worldNotes: [],
+  lastUpdated: Date.now()
+};
+
+export default function App() {
+  const [project, setProject] = useState<Project>(() => {
+    const saved = localStorage.getItem('aura-novel-project');
+    return saved ? JSON.parse(saved) : INITIAL_PROJECT;
+  });
+  
+  const [activeTab, setActiveTab] = useState<'chapters' | 'characters' | 'world'>('chapters');
+  const [activeChapterId, setActiveChapterId] = useState<string>(project.chapters[0].id);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  const [isBibleOpen, setIsBibleOpen] = useState(true);
+  const [isZenMode, setIsZenMode] = useState(false);
+
+  useEffect(() => {
+    localStorage.setItem('aura-novel-project', JSON.stringify(project));
+  }, [project]);
+
+  const toggleZenMode = () => {
+    if (!isZenMode) {
+      setIsSidebarOpen(false);
+      setIsBibleOpen(false);
+    } else {
+      setIsSidebarOpen(true);
+      setIsBibleOpen(true);
+    }
+    setIsZenMode(!isZenMode);
+  };
+
+  const activeChapter = project.chapters.find(c => c.id === activeChapterId) || project.chapters[0];
+
+  const updateChapter = (id: string, updates: Partial<Chapter>) => {
+    setProject(prev => ({
+      ...prev,
+      chapters: prev.chapters.map(c => c.id === id ? { ...c, ...updates } : c),
+      lastUpdated: Date.now()
+    }));
+  };
+
+  const addChapter = () => {
+    const newChapter: Chapter = {
+      id: crypto.randomUUID(),
+      title: `제 ${project.chapters.length + 1}화`,
+      content: '',
+      order: project.chapters.length + 1,
+      wordCount: 0,
+      status: '초고'
+    };
+    setProject(prev => ({
+      ...prev,
+      chapters: [...prev.chapters, newChapter]
+    }));
+    setActiveChapterId(newChapter.id);
+  };
+
+  return (
+    <div className="flex h-screen w-full bg-zinc-950 overflow-hidden text-zinc-100 p-6 flex-col gap-6">
+      {/* HEADER SECTION */}
+      {!isZenMode && (
+        <header className="flex items-center justify-between px-2">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 bg-indigo-600 rounded-lg flex items-center justify-center font-bold text-xl shadow-lg shadow-indigo-500/20">A</div>
+            <div>
+              <h1 className="text-xl font-bold leading-tight tracking-tight text-white">Aura 에디터</h1>
+              <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">스토리 아키텍트 프로</p>
+            </div>
+          </div>
+          <div className="flex gap-4">
+            <div className="flex items-center gap-2 bg-zinc-900 border border-zinc-800 rounded-full px-4 py-1.5 shadow-sm">
+              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(34,197,94,0.5)]"></span>
+              <span className="text-xs text-zinc-400 font-medium">자동 저장 완료</span>
+            </div>
+          </div>
+        </header>
+      )}
+
+      <div className="flex flex-1 gap-4 overflow-hidden">
+        {/* CHAPTER SIDEBAR (Left) */}
+        <AnimatePresence mode="wait">
+          {isSidebarOpen && (
+            <motion.div
+              initial={{ width: 0, opacity: 0, x: -20 }}
+              animate={{ width: 280, opacity: 1, x: 0 }}
+              exit={{ width: 0, opacity: 0, x: -20 }}
+              className="bg-zinc-900 border-2 border-zinc-800 rounded-2xl flex flex-col overflow-hidden shadow-xl"
+            >
+              <div className="p-4 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/50">
+                <div className="text-xs font-bold text-zinc-500 uppercase tracking-widest px-1">원고 관리</div>
+                <button 
+                  onClick={() => setIsSidebarOpen(false)}
+                  className="p-1 hover:bg-zinc-800 rounded-md transition-colors text-zinc-400"
+                  id="close-sidebar-btn"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+              </div>
+              
+              <Sidebar 
+                project={project} 
+                activeChapterId={activeChapterId}
+                setActiveChapterId={setActiveChapterId}
+                addChapter={addChapter}
+                setProject={setProject}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {!isSidebarOpen && !isZenMode && (
+          <button 
+            onClick={() => setIsSidebarOpen(true)}
+            className="fixed left-8 top-24 z-50 p-2 bg-zinc-900 border-2 border-zinc-800 text-zinc-400 rounded-xl shadow-lg hover:bg-zinc-800 transition-all"
+            id="open-sidebar-btn"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        )}
+
+        {/* MAIN EDITOR AREA (Center) */}
+        <main id="main-editor" className={cn(
+          "flex-1 flex flex-col h-full bg-zinc-900 border-2 border-zinc-800 rounded-2xl overflow-hidden relative transition-all duration-500 shadow-2xl",
+          isZenMode ? "fixed inset-6 z-50 p-0" : ""
+        )}>
+          <EditorView 
+            chapter={activeChapter} 
+            updateChapter={updateChapter}
+            projectTitle={project.title}
+            setProjectTitle={(title) => setProject(p => ({ ...p, title }))}
+            isZenMode={isZenMode}
+            toggleZenMode={toggleZenMode}
+          />
+        </main>
+
+        {/* STORY BIBLE & AI PANEL (Right) */}
+        <AnimatePresence mode="wait">
+          {isBibleOpen && (
+            <motion.div
+              initial={{ width: 0, opacity: 0, x: 20 }}
+              animate={{ width: 340, opacity: 1, x: 0 }}
+              exit={{ width: 0, opacity: 0, x: 20 }}
+              className="bg-zinc-900 border-2 border-zinc-800 rounded-2xl flex flex-col overflow-hidden shadow-xl"
+            >
+              <div className="p-3 border-b border-zinc-800 flex items-center justify-between bg-zinc-900/50">
+                <nav className="flex items-center gap-1 p-1 bg-zinc-950 rounded-lg border border-zinc-800">
+                  <button 
+                    onClick={() => setActiveTab('chapters')}
+                    className={cn(
+                      "p-1.5 px-3 rounded-md transition-all text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5",
+                      activeTab === 'chapters' ? "bg-zinc-800 text-indigo-400 shadow-sm" : "text-zinc-500 hover:text-zinc-300"
+                    )}
+                    id="tab-info"
+                  >
+                    <FileText className="w-3.5 h-3.5" />
+                    정보
+                  </button>
+                  <button 
+                    onClick={() => setActiveTab('characters')}
+                    className={cn(
+                      "p-1.5 px-3 rounded-md transition-all text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5",
+                      activeTab === 'characters' ? "bg-zinc-800 text-indigo-400 shadow-sm" : "text-zinc-500 hover:text-zinc-300"
+                    )}
+                    id="tab-chars"
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    인물
+                  </button>
+                  <button 
+                    onClick={() => setActiveTab('world')}
+                    className={cn(
+                      "p-1.5 px-3 rounded-md transition-all text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5",
+                      activeTab === 'world' ? "bg-zinc-800 text-indigo-400 shadow-sm" : "text-zinc-500 hover:text-zinc-300"
+                    )}
+                    id="tab-world"
+                  >
+                    <Globe className="w-3.5 h-3.5" />
+                    설정
+                  </button>
+                </nav>
+                <button 
+                  onClick={() => setIsBibleOpen(false)}
+                  className="p-1 hover:bg-zinc-800 rounded-md text-zinc-400 transition-colors"
+                  id="close-bible-btn"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto">
+                <AIBible 
+                  tab={activeTab} 
+                  project={project}
+                  setProject={setProject}
+                  activeChapter={activeChapter}
+                />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {!isBibleOpen && !isZenMode && (
+          <button 
+            onClick={() => setIsBibleOpen(true)}
+            className="fixed right-8 top-24 z-50 p-2 bg-zinc-900 border-2 border-zinc-800 text-zinc-400 rounded-xl shadow-lg hover:bg-zinc-800 transition-all"
+            id="open-bible-btn"
+          >
+            <BrainCircuit className="w-5 h-5 shadow-inner" />
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
